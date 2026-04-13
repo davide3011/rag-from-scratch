@@ -40,3 +40,6 @@ step-4/revision_log.md
 # Output step-5 — chunk generati da chunker.py
 step-5/*/
 
+# Output step-6 — report generati da verify_chunks.py
+step-6/*/
+
