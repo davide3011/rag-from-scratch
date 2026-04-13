@@ -30,3 +30,6 @@ step-1/*_step1_report.txt
 # Output step-2 — MD grezzo generato da marker
 step-2/*/
 
+# Output step-3 — profilo struttura generato da detect_structure.py
+step-3/*/
+
