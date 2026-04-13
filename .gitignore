@@ -33,3 +33,7 @@ step-2/*/
 # Output step-3 — profilo struttura generato da detect_structure.py
 step-3/*/
 
+# Output step-4 — MD revisionato e log generati da revise.py
+step-4/*/
+step-4/revision_log.md
+
