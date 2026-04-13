@@ -422,10 +422,10 @@ da solo sarebbe ambiguo.
 **Tipo:** automatico  
 **Input:** `step-5/<stem>/chunks.json`  
 **Output:** report problemi + statistiche  
-**Script:** `scripts/verify_chunks.py`
+**Script:** `step-6/verify_chunks.py`
 
 ```bash
-python scripts/verify_chunks.py step-5/documento/chunks.json
+python step-6/verify_chunks.py --stem documento
 ```
 
 Analizza ogni chunk e segnala i problemi. Non corregge nulla.
