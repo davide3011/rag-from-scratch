@@ -27,3 +27,6 @@ Thumbs.db
 step-0/*_step0_report.txt
 step-1/*_step1_report.txt
 
+# Output step-2 — MD grezzo generato da marker
+step-2/*/
+
