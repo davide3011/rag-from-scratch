@@ -1,3 +1,6 @@
+# Variabili d'ambiente — contiene chiavi API, non committare mai
+.env
+
 # Virtual environment
 .venv/
 
