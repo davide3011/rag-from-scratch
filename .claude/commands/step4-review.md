@@ -6,57 +6,110 @@ argument-hint: <stem>
 
 Esegui la revisione qualitativa di `step-4/$ARGUMENTS/clean.md`.
 
-**Profilo struttura:**
-!`cat step-4/$ARGUMENTS/structure_profile.json 2>/dev/null || echo "ERRORE: step-4/$ARGUMENTS/structure_profile.json non trovato — verifica che lo stem sia corretto"`
+**Cosa è già stato fatto automaticamente (revision_log):**
+!`grep -A 12 "^## $ARGUMENTS" step-4/revision_log.md 2>/dev/null || echo "(nessun log trovato per questo stem)"`
 
-**Statistiche file:**
-!`wc -l step-4/$ARGUMENTS/clean.md 2>/dev/null && grep -c "^## " step-4/$ARGUMENTS/clean.md 2>/dev/null | xargs -I{} echo "## headers: {}" && grep -c "^### " step-4/$ARGUMENTS/clean.md 2>/dev/null | xargs -I{} echo "### headers: {}"`
+**Profilo strutturale attuale:**
+!`python3 -c "
+import json, sys
+try:
+    d = json.load(open('step-4/$ARGUMENTS/structure_profile.json'))
+    print(f'Livello: {d[\"livello_struttura\"]}  Strategia: {d[\"strategia_chunking\"]}')
+    print(f'h1={d[\"n_h1\"]}  h2={d[\"n_h2\"]}  h3={d[\"n_h3\"]}  paragrafi={d[\"n_paragrafi\"]}')
+    print(f'Lunghezza media sezione: {d[\"lunghezza_media_sezione\"]} char')
+    for a in d.get('avvertenze', []): print(f'  ⚠️  {a}')
+except Exception as e: print(f'ERRORE: {e}')
+" 2>/dev/null`
 
 ---
 
-Analizza `step-4/$ARGUMENTS/clean.md` seguendo questi passi. Usa Grep e Read per raccogliere i casi concreti prima di riportarli.
+Analizza `step-4/$ARGUMENTS/clean.md` eseguendo i grep seguenti e ragionando sui risultati. Per ogni check: esegui il grep, conta i risultati, riporta i casi concreti (max 5 esempi con numero di riga).
 
-## Passo 1 — Righe orfane in corpo testo
+## Check 1 — Sillabazione residua
 
-Cerca blocchi di testo standalone (separati da righe vuote, non header `#`) più corti di 80 caratteri che sembrino artefatti da PDF:
-- Firme o nomi di persone isolati (tutto maiuscolo o iniziali maiuscole seguite da punto)
-- Date o luoghi isolati
-- Titoli del documento ripetuti nel corpo
-- Numeri di pagina isolati
-- Riferimenti bibliografici fuori contesto
+Righe che terminano con trattino seguito da testo nella riga successiva (artefatto PDF non risolto):
 
-Per ogni caso trovato: riporta numero di riga e testo.
+```bash
+grep -n "\-$" step-4/$ARGUMENTS/clean.md | head -20
+```
 
-## Passo 2 — Paragrafi spezzati residui
+Segnala se presenti: numero di riga, testo della riga e della riga successiva.
 
-Cerca paragrafi che finiscono senza punteggiatura di fine frase (`.?!»)`), escludendo quelli che terminano con ` -` (interruzione stilistica intenzionale).
+## Check 2 — Righe orfane (artefatti PDF)
 
-Riporta i primi 5 casi con numero di riga e la fine del testo.
+Righe standalone (non header `#`, non vuote) di meno di 60 caratteri che sembrano artefatti:
 
-## Passo 3 — Header sospetti
+```bash
+grep -n "^[^#\-\*\|].\{1,59\}$" step-4/$ARGUMENTS/clean.md | grep -v "^\s*$" | head -30
+```
 
-Controlla i `##` e `###`:
-- `### N.` con solo numero e punto → **corretto**, non segnalare
-- `##` o `###` con contenuto ALL-CAPS non convertito in sentence-case → segnalare
-- `##` o `###` duplicati (stesso titolo che appare due volte) → segnalare
-- `##` con testo molto lungo (> 80 char) → segnalare come sospetto
+Valuta ogni riga: è testo normale breve (legittimo) o artefatto (numero di pagina, nome autore isolato, riga di intestazione ripetuta)?
 
-## Passo 4 — Sezioni quasi vuote
+## Check 3 — Paragrafi con frase spezzata
 
-Cerca `### ` header seguiti da un blocco di testo inferiore a 60 caratteri (sezione priva di contenuto utile per il RAG). Riporta i casi.
+Blocchi di testo che terminano senza punteggiatura di fine frase (`.?!»)`):
+
+```bash
+grep -n "[^.!?»)\]\'\"]$" step-4/$ARGUMENTS/clean.md | grep -v "^[0-9]*:#" | grep -v "^[0-9]*:\s*$" | grep -v "^\s*[-\*]" | head -20
+```
+
+Riporta i casi più sospetti (righe brevi che finiscono a metà concetto).
+
+## Check 4 — Header sospetti
+
+```bash
+grep -n "^##\? " step-4/$ARGUMENTS/clean.md | head -40
+```
+
+Verifica:
+- `##` o `###` con contenuto interamente MAIUSCOLO non convertito → segnala
+- Header duplicati (stesso testo che appare due volte) → segnala
+- `##` con testo > 80 caratteri (probabile testo che non è un header) → segnala
+- Salti di livello anomali (es. `###` senza un `##` padre) → segnala
+
+## Check 5 — Sezioni quasi vuote
+
+```bash
+python3 -c "
+import re, sys
+text = open('step-4/$ARGUMENTS/clean.md').read()
+sections = re.split(r'^(#{1,3} .+)$', text, flags=re.MULTILINE)
+for i in range(1, len(sections)-1, 2):
+    header = sections[i].strip()
+    body = sections[i+1].strip() if i+1 < len(sections) else ''
+    if len(body) < 80 and body:
+        print(f'{header!r} → {len(body)} char: {body[:60]!r}')
+    elif not body:
+        print(f'{header!r} → VUOTA')
+" 2>/dev/null | head -20
+```
+
+Sezioni con body < 80 char o vuote compromettono il chunking. Segnala quelle che non hanno senso come sezione autonoma.
+
+## Check 6 — Gerarchia strutturale
+
+```bash
+grep -n "^#\{1,3\} " step-4/$ARGUMENTS/clean.md | head -50
+```
+
+Verifica che la gerarchia sia coerente: `# → ## → ###`. Segnala se ci sono `###` prima del primo `##`, o `##` prima del primo `#`, o `#` multipli (più di un h1).
+
+---
 
 ## Report finale
 
 ```
-🔴 BLOCCANTI (compromettono il chunking o la qualità del RAG)
+🔴 BLOCCANTI (compromettono il chunking o il retrieval)
+  [riga N] descrizione precisa del problema
   ...
 
-🟡 MINORI (artefatti visibili ma non bloccanti)
+🟡 MINORI (artefatti visibili, non bloccanti)
+  [riga N] descrizione
   ...
 
-🟢 OK
-  ...
+🟢 OK — nessun problema rilevato in questa categoria
 ```
 
-Chiedi all'utente: "Vuoi che applichi le correzioni per i problemi 🔴? E per i 🟡?"
-Applica solo le correzioni esplicitamente approvate.
+Poi chiedi: **"Applico le correzioni per i 🔴? E per i 🟡?"**
+
+Applica solo ciò che viene esplicitamente approvato. Usa Edit per ogni modifica — mai riscrivere l'intero file.
