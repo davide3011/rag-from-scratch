@@ -46,3 +46,6 @@ step-5/*/
 # Output step-6 — report generati da verify_chunks.py
 step-6/*/
 
+# Output conversione/ — generati da conversione/pipeline.py
+conversione/*/
+
