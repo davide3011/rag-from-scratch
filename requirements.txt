@@ -4,5 +4,9 @@ pdfplumber==0.11.9
 # Step 2 — Conversione PDF → Markdown
 pymupdf4llm
 
+# conversione/ — Pipeline automatica PDF → clean Markdown (alternativa a step 0+1+2+3+4)
+# Richiede anche Java 11+ sul PATH: https://adoptium.net/
+opendataloader-pdf
+
 # Step 8 — Vettorizzazione
 chromadb
