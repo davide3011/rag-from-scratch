@@ -86,6 +86,8 @@ def _score(r: dict) -> tuple[int, list[str]]:
     _pen("br_inline",        2, 15, "<br> inline")
     _pen("simboli_encoding", 1, 10, "simboli encoding")
     _pen("formule_inline",   1,  8, "formule inline")
+    _pen("footnote_markers", 1,  8, "footnote residui")
+    _pen("pua_markers",      2, 20, "caratteri PUA font Symbol")
 
     # ── Anomalie ──────────────────────────────────────────────────────────
     n_bare = anomalie.get("bare_headers", 0)
