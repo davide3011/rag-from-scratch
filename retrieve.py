@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 9 — Retrieval puro (senza generazione LLM)
+Retrieval puro (senza generazione LLM)
 
 Loop interattivo: inserisci una query, ottieni i chunk più simili dalla
 collection ChromaDB tramite embedding semantico — senza chiamare Ollama
@@ -15,7 +15,7 @@ Input:  chroma_db/<stem> (collection ChromaDB)
 Output: lista chunk con score di similarità
 
 Uso:
-    python step-9/retrieve.py --stem <nome>
+    python retrieve.py --stem <nome>
 
 Nel loop interattivo:
     Query: <testo>      → chunk più simili con score
@@ -37,7 +37,7 @@ import chromadb
 sys.path.insert(0, str(Path(__file__).parent))
 import config as _cfg
 
-project_root = Path(__file__).parent.parent
+project_root = Path(__file__).parent
 CHROMA_DIR   = project_root / "chroma_db"
 
 OLLAMA_URL  = _cfg.OLLAMA_URL
@@ -145,7 +145,7 @@ def run_loop(collection: chromadb.Collection, top_k: int) -> None:
 def _build_epilog() -> str:
     lines = [
         "Uso:",
-        "  python step-9/retrieve.py --stem <nome>",
+        "  python retrieve.py --stem <nome>",
         "",
         "Nel loop interattivo:",
         "  <query>       chunk più simili con score (testo troncato)",
@@ -168,7 +168,7 @@ def _build_epilog() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Step 9 — Retrieval puro (senza LLM)\n\n"
+            "Retrieval puro (senza LLM)\n\n"
             "Loop interattivo: inserisci una query e ottieni i chunk più simili\n"
             "tramite embedding semantico, senza generazione LLM."
         ),
@@ -189,7 +189,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    print("─── Step 9 — Retrieval puro ──────────────────────────────────────────\n")
+    print("─── Retrieval puro ──────────────────────────────────────────\n")
     print(f"  Documento    : {args.stem}")
     print(f"  Embed model  : {EMBED_MODEL}")
     print(f"  Top-K        : {args.top_k}")
