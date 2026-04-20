@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Step 9 — Pipeline RAG interattiva
+Pipeline RAG interattiva
 
 Riceve una domanda, recupera i chunk più rilevanti da ChromaDB (retrieval)
 e genera una risposta tramite Ollama (generation).
@@ -9,7 +9,7 @@ Input:  chroma_db/<stem> (collection ChromaDB)
 Output: risposta a schermo
 
 Uso:
-    python step-9/rag.py --stem <nome>
+    python rag.py --stem <nome>
 
 Nel loop interattivo:
     Domanda: <testo>       → risposta
@@ -31,7 +31,7 @@ import chromadb
 sys.path.insert(0, str(Path(__file__).parent))
 import config as _cfg
 
-project_root = Path(__file__).parent.parent
+project_root = Path(__file__).parent
 CHROMA_DIR   = project_root / "chroma_db"
 
 OLLAMA_URL    = _cfg.OLLAMA_URL
@@ -183,7 +183,7 @@ def run_loop(collection: chromadb.Collection) -> None:
 def _build_epilog() -> str:
     lines = [
         "Uso:",
-        "  python step-9/rag.py --stem <nome>",
+        "  python rag.py --stem <nome>",
         "",
         "Loop interattivo:",
         "  <domanda>       risposta basata sul documento",
@@ -206,7 +206,7 @@ def _build_epilog() -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Step 9 — Pipeline RAG interattiva\n\n"
+            "Pipeline RAG interattiva\n\n"
             "Risponde a domande in linguaggio naturale su un documento\n"
             "indicizzato in ChromaDB da step-8/ingest.py."
         ),
@@ -223,7 +223,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    print("─── Step 9 — Pipeline RAG ────────────────────────────────────────────\n")
+    print("─── Pipeline RAG ────────────────────────────────────────────\n")
     print(f"  Documento : {args.stem}")
     print(f"  Modello   : {LLM_MODEL}")
     print(f"  Top-K     : {TOP_K}")

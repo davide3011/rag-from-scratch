@@ -1,8 +1,4 @@
-# Step 0-1 — Ispezione e verifica PDF
 pdfplumber==0.11.9
-
-# Step 2 — Conversione PDF → Markdown
 pymupdf4llm
-
-# Step 8 — Vettorizzazione
+opendataloader-pdf
 chromadb
