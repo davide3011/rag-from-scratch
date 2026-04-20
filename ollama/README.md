@@ -1,4 +1,4 @@
-# Ollama — Step 7 (Verifica Ambiente)
+# Ollama — Verifica Ambiente
 
 Prima di procedere con la vettorizzazione (step 8) devi avere installato:
 
