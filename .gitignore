@@ -27,8 +27,11 @@ __pycache__/
 Thumbs.db
 
 
-# Output conversione/ — generati da conversione/pipeline.py
+# Output conversione/ — generati dagli script
 conversione/*/
+!conversione/_pipeline/
+!conversione/_pipeline/**
+conversione/_pipeline/__pycache__/
 
 # Output chunks/ — generati da chunks/chunker.py e chunks/verify_chunks.py
 chunks/*/
