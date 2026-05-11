@@ -23,7 +23,7 @@ EMBED_MODEL = "nomic-embed-text"   # ← cambia qui
 ```
 
 > Il modello scelto qui deve corrispondere a quello usato in rag.py.
-> Se lo cambi dopo aver già vettorizzato, devi rieseguire step-8 con `--force`.
+> Se lo cambi dopo aver già vettorizzato, devi rieseguire ingestion con `--force`.
 
 ---
 
@@ -31,16 +31,16 @@ EMBED_MODEL = "nomic-embed-text"   # ← cambia qui
 
 ```bash
 # Vettorizza un singolo documento
-python step-8/ingest.py --stem <nome>
+python ingestion/ingest.py --stem <nome>
 
 # Vettorizza tutti i documenti trovati in step-6/
-python step-8/ingest.py
+python ingestion/ingest.py
 
 # Sovrascrive una collection già esistente
-python step-8/ingest.py --stem <nome> --force
+python ingestion/ingest.py --stem <nome> --force
 
 # Override modello (senza modificare config.py)
-python step-8/ingest.py --stem <nome> --model bge-m3
+python ingestion/ingest.py --stem <nome> --model bge-m3
 ```
 
 ---
@@ -94,7 +94,7 @@ Senza `--force` lo script salta la collection già esistente — i vecchi vettor
 
 ```bash
 # Cambio modello → ricrea sempre la collection
-python step-8/ingest.py --stem <nome> --force
+python ingestion/ingest.py --stem <nome> --force
 ```
 
 ### Quando usare `--force`
