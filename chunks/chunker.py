@@ -6,12 +6,12 @@ Divide il Markdown revisionato in chunk semantici pronti per la
 vettorizzazione. La strategia dipende dal profilo strutturale del documento.
 
 Input:  conversione/<stem>/clean.md + conversione/<stem>/structure_profile.json
-Output: step-5/<stem>/chunks.json
+Output: chunks/<stem>/chunks.json
 
 Uso:
-    python step-5/chunker.py                    # tutti i documenti in conversione/
-    python step-5/chunker.py --stem documento   # un solo documento
-    python step-5/chunker.py --stem documento --force
+    python chunks/chunker.py                    # tutti i documenti in conversione/
+    python chunks/chunker.py --stem documento   # un solo documento
+    python chunks/chunker.py --stem documento --force
 """
 
 import argparse
@@ -31,25 +31,52 @@ OVERLAP_S = 2     # frasi di overlap tra sotto-chunk dello stesso boundary
 # ─── Utilità ──────────────────────────────────────────────────────────────────
 
 def split_sentences(text: str) -> list[str]:
-    """
-    Divide il testo in frasi senza spezzare abbreviazioni comuni.
-    Split su punteggiatura finale (.!?») seguita da spazio + lettera maiuscola.
-    """
-    # Split conservativo: solo quando la punteggiatura è seguita da spazio
-    # e la parola successiva inizia in maiuscolo (o è fine stringa).
     parts = re.split(r'(?<=[.!?»])\s+(?=[A-ZÀÈÉÌÒÙA-Z\"])', text.strip())
-    # Se non trova nulla con maiuscola, usa split semplice
     if len(parts) <= 1:
         parts = re.split(r'(?<=[.!?»])\s+', text.strip())
     return [p.strip() for p in parts if p.strip()]
 
 
 def slugify(s: str, max_len: int = 60) -> str:
-    """Converti una stringa in slug per chunk_id."""
     s = s.lower()
     s = re.sub(r'[^\w\s-]', '', s)
     s = re.sub(r'[\s_-]+', '_', s).strip('_')
     return s[:max_len] if s else "section"
+
+
+_SENT_BOUNDARY = re.compile(r"[.!?»)\]'\u2019\"\u201c\u201d/:|\u2026]$")
+
+
+def _flush_chunk(
+    current: list[str],
+    sentences: list[str],
+    i: int,
+    prefix: str,
+    sezione: str,
+    titolo: str,
+    sub_index: int,
+    max_chars: int,
+) -> tuple[dict, list[str], int, int]:
+    """Emette un chunk, estendendo fino a un confine di frase (max +20%)."""
+    hard_limit = int(max_chars * 1.2)
+    current_len = sum(len(s) + 1 for s in current)
+    while i < len(sentences) and not _SENT_BOUNDARY.search(" ".join(current)):
+        nxt = sentences[i]
+        if current_len + len(nxt) + 1 > hard_limit:
+            break
+        current.append(nxt)
+        current_len += len(nxt) + 1
+        i += 1
+    chunk_text = prefix + " ".join(current)
+    chunk = {
+        "chunk_id": f"{slugify(sezione)}__{slugify(titolo)}__s{sub_index}",
+        "text": chunk_text,
+        "sezione": sezione,
+        "titolo": titolo,
+        "sub_index": sub_index,
+        "n_chars": len(chunk_text),
+    }
+    return chunk, current, i, sub_index + 1
 
 
 def make_sub_chunks(
@@ -60,11 +87,6 @@ def make_sub_chunks(
     max_chars: int,
     overlap_s: int,
 ) -> list[dict]:
-    """
-    Suddivide un body in sotto-chunk rispettando max_chars.
-    Aggiunge overlap_s frasi di overlap tra sotto-chunk consecutivi.
-    Non attraversa mai i confini del body.
-    """
     sentences = split_sentences(body)
     if not sentences:
         return []
@@ -77,29 +99,19 @@ def make_sub_chunks(
     i = 0
     while i < len(sentences):
         sent = sentences[i]
-        # +1 per lo spazio di separazione
         if not current or current_len + len(sent) + 1 <= max_chars:
             current.append(sent)
             current_len += len(sent) + (1 if len(current) > 1 else 0)
             i += 1
         else:
-            # Flush del chunk corrente
-            chunk_text = prefix + " ".join(current)
-            chunks.append({
-                "chunk_id": f"{slugify(sezione)}__{slugify(titolo)}__s{sub_index}",
-                "text": chunk_text,
-                "sezione": sezione,
-                "titolo": titolo,
-                "sub_index": sub_index,
-                "n_chars": len(chunk_text),
-            })
-            sub_index += 1
-            # Overlap: riparti dalle ultime overlap_s frasi
+            chunk, current, i, sub_index = _flush_chunk(
+                current, sentences, i, prefix, sezione, titolo, sub_index, max_chars
+            )
+            chunks.append(chunk)
             overlap = current[-overlap_s:] if overlap_s and len(current) > overlap_s else []
             current = overlap[:]
             current_len = sum(len(s) + 1 for s in current)
 
-    # Flush delle frasi rimanenti
     if current:
         chunk_text = prefix + " ".join(current)
         chunks.append({
@@ -117,10 +129,6 @@ def make_sub_chunks(
 # ─── Parser Markdown ──────────────────────────────────────────────────────────
 
 def parse_h3_sections(text: str) -> list[dict]:
-    """
-    Parsa il documento in sezioni (sezione h2, titolo h3, body).
-    Testo prima del primo header viene assegnato a sezione vuota.
-    """
     sections = []
     current_h2 = ""
     current_h3 = ""
@@ -137,7 +145,6 @@ def parse_h3_sections(text: str) -> list[dict]:
 
     for line in text.splitlines():
         if re.match(r"^# ", line):
-            # h1 = titolo documento, non crea sezione
             flush()
             current_h2 = line[2:].strip()
             current_h3 = ""
@@ -159,7 +166,6 @@ def parse_h3_sections(text: str) -> list[dict]:
 
 
 def parse_h2_sections(text: str) -> list[dict]:
-    """Parsa il documento in sezioni h2 con il loro testo completo."""
     sections = []
     current_h2 = ""
     current_body_lines: list[str] = []
@@ -188,15 +194,8 @@ def parse_h2_sections(text: str) -> list[dict]:
 # ─── Strategie di chunking ────────────────────────────────────────────────────
 
 def chunk_h3_aware(text: str, stem: str) -> list[dict]:
-    """
-    Strategia h3_aware: boundary su ###.
-    Sezioni piccole (< MIN_CHARS) vengono accorpate alla successiva
-    purché appartengano allo stesso ## padre.
-    Sezioni grandi (> MAX_CHARS) vengono suddivise su frasi.
-    """
     sections = parse_h3_sections(text)
 
-    # Merge greedy: accorpa al successivo se stesso h2 e body piccolo
     merged: list[dict] = []
     pending: dict | None = None
 
@@ -220,7 +219,6 @@ def chunk_h3_aware(text: str, stem: str) -> list[dict]:
     if pending:
         merged.append(pending)
 
-    # Genera chunk con eventuale split su frasi
     chunks = []
     for sec in merged:
         sezione = sec["sezione"] or stem
@@ -235,10 +233,6 @@ def chunk_h3_aware(text: str, stem: str) -> list[dict]:
 
 
 def chunk_h2_paragraph_split(text: str, stem: str) -> list[dict]:
-    """
-    Strategia h2_paragraph_split: boundary su ##.
-    All'interno di ogni ## i paragrafi vengono usati come sotto-unità.
-    """
     sections = parse_h2_sections(text)
     chunks = []
 
@@ -247,14 +241,12 @@ def chunk_h2_paragraph_split(text: str, stem: str) -> list[dict]:
         body = sec["body"]
         prefix = f"[{sezione}]\n"
 
-        # Suddividi in paragrafi interni (righe vuote doppie)
         paragraphs = [
             p.strip()
             for p in re.split(r"\n{2,}", body)
             if p.strip() and not re.match(r"^#+\s", p.strip())
         ]
 
-        # Merge paragrafi piccoli
         merged_pars: list[str] = []
         pending = ""
         for par in paragraphs:
@@ -277,9 +269,6 @@ def chunk_h2_paragraph_split(text: str, stem: str) -> list[dict]:
 
 
 def chunk_paragraph(text: str, stem: str) -> list[dict]:
-    """
-    Strategia paragraph: boundary su paragrafo (doppia riga vuota).
-    """
     paragraphs = [
         p.strip()
         for p in re.split(r"\n{2,}", text)
@@ -287,7 +276,6 @@ def chunk_paragraph(text: str, stem: str) -> list[dict]:
     ]
     prefix = f"[Documento: {stem}]\n"
 
-    # Merge paragrafi piccoli
     merged: list[str] = []
     pending = ""
     for par in paragraphs:
@@ -311,10 +299,6 @@ def chunk_paragraph(text: str, stem: str) -> list[dict]:
 
 
 def chunk_sliding_window(text: str, stem: str) -> list[dict]:
-    """
-    Strategia sliding_window: finestre di MAX_CHARS con OVERLAP_S frasi di overlap.
-    Usata per testi piatti senza struttura (livello 0).
-    """
     sentences = split_sentences(text)
     prefix = f"[Documento: {stem}]\n"
 
@@ -349,7 +333,6 @@ def chunk_sliding_window(text: str, stem: str) -> list[dict]:
             "n_chars": len(chunk_text),
         })
         win_idx += 1
-        # Avanza di (window_size - overlap), almeno 1
         i += max(1, len(window) - OVERLAP_S)
 
     return chunks
@@ -375,11 +358,11 @@ def chunk_document(clean_md: Path, profile: dict, stem: str) -> list[dict]:
 # ─── Per-document processing ──────────────────────────────────────────────────
 
 def process_stem(stem: str, project_root: Path, force: bool) -> bool:
-    conv_dir = project_root / "conversione" / stem
-    out_dir = project_root / "step-5" / stem
-    clean_md = conv_dir / "clean.md"
+    conv_dir  = project_root / "conversione" / stem
+    out_dir   = project_root / "chunks" / stem
+    clean_md  = conv_dir / "clean.md"
     profile_path = conv_dir / "structure_profile.json"
-    out_file = out_dir / "chunks.json"
+    out_file  = out_dir / "chunks.json"
 
     print(f"\nDocumento: {stem}")
 
@@ -395,7 +378,7 @@ def process_stem(stem: str, project_root: Path, force: bool) -> bool:
         print(f"       (usa --force per rieseguire)")
         return True
 
-    profile = json.loads(profile_path.read_text(encoding="utf-8"))
+    profile   = json.loads(profile_path.read_text(encoding="utf-8"))
     strategia = profile.get("strategia_chunking", "paragraph")
     print(f"  Strategia: {strategia}")
 
@@ -423,7 +406,7 @@ def process_stem(stem: str, project_root: Path, force: bool) -> bool:
         print(f"  ⚠️  {short} chunk sotto MIN_CHARS ({MIN_CHARS})")
     if long_:
         print(f"  ⚠️  {long_} chunk sopra MAX_CHARS×1.5 ({int(MAX_CHARS * 1.5)})")
-    print(f"  ✅ chunks.json salvato in step-5/{stem}/")
+    print(f"  ✅ chunks.json salvato in chunks/{stem}/")
     return True
 
 
@@ -444,14 +427,17 @@ if __name__ == "__main__":
         if not conv_dir.exists():
             print(f"Errore: cartella conversione/ non trovata in {project_root}")
             sys.exit(1)
-        stems = sorted(p.name for p in conv_dir.iterdir() if p.is_dir() and (p / "clean.md").exists())
+        stems = sorted(
+            p.name for p in conv_dir.iterdir()
+            if p.is_dir() and (p / "clean.md").exists()
+        )
         if not stems:
             print(f"Errore: nessun documento trovato in conversione/")
             sys.exit(1)
 
     results = [process_stem(s, project_root, args.force) for s in stems]
 
-    ok = sum(results)
+    ok    = sum(results)
     total = len(results)
     print(f"\n{'✅' if all(results) else '⚠️ '} {ok}/{total} documenti processati")
     sys.exit(0 if all(results) else 1)
