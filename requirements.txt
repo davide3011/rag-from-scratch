@@ -1,4 +1,4 @@
 pdfplumber==0.11.9
-pymupdf4llm
-opendataloader-pdf
+PyMuPDF>=1.24.0
 chromadb
+pytest>=8.0
