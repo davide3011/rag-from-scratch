@@ -16,7 +16,7 @@ verify_chunks.py e fix_chunks.py senza toccare il codice applicativo.
 # Con TARGET=600 e TOL=0.25 → ogni chunk sarà tra 450 e 750 char,
 # il più vicino possibile a 600, terminando sempre su un confine di frase.
 #
-TARGET_CHARS    = 600
+TARGET_CHARS    = 300
 CHUNK_TOLERANCE = 0.25
 
 # ─── Overlap ──────────────────────────────────────────────────────────────────
