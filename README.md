@@ -116,17 +116,23 @@ Prima verifica che Ollama e i modelli siano pronti:
 Poi genera gli embedding e salva in ChromaDB:
 
 ```bash
-# Singolo documento
+# Singolo documento → collection con lo stesso nome
 .venv/bin/python ingestion/ingest.py --stem <nome>
 
-# Tutti i documenti in chunks/
+# Più documenti → un'unica collection condivisa
+.venv/bin/python ingestion/ingest.py --collection <nome-collection> --stems doc1 doc2 doc3
+
+# Tutti i documenti in chunks/ → collection separate
 .venv/bin/python ingestion/ingest.py
 
 # Rigenera dopo aver cambiato modello o aggiornato i chunk
 .venv/bin/python ingestion/ingest.py --stem <nome> --force
 ```
 
-Output in `chroma_db/<nome>/` (ignorata da git).
+Con `--collection` i chunk di documenti diversi vengono uniti in una singola
+collection. Il metadato `source` identifica il documento di provenienza di ogni chunk.
+
+Output in `chroma_db/` (ignorata da git).
 
 ---
 
@@ -184,7 +190,11 @@ Utile per verificare che i chunk giusti vengano recuperati prima di diagnosticar
 risposte sbagliate:
 
 ```bash
+# Singolo documento
 .venv/bin/python retrieve.py --stem <nome>
+
+# Collection multi-documento
+.venv/bin/python retrieve.py --collection <nome-collection>
 
 # Modifica il numero di chunk restituiti
 .venv/bin/python retrieve.py --stem <nome> --top-k 10
@@ -205,7 +215,11 @@ Nel loop interattivo:
 Risponde a domande in linguaggio naturale usando i chunk indicizzati in ChromaDB:
 
 ```bash
+# Singolo documento
 .venv/bin/python rag.py --stem <nome>
+
+# Collection multi-documento
+.venv/bin/python rag.py --collection <nome-collection>
 ```
 
 Nel loop interattivo:
@@ -213,7 +227,7 @@ Nel loop interattivo:
 | Comando | Effetto |
 |---------|---------|
 | `<domanda>` | Risposta generata dal LLM con contesto dai chunk |
-| `<domanda> -v` | Risposta + chunk recuperati con score di similarità |
+| `<domanda> -v` | Risposta + chunk recuperati con score di similarità e documento sorgente |
 | `exit` | Termina |
 
 ---
