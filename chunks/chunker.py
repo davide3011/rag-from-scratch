@@ -439,6 +439,12 @@ def process_stem(stem: str, project_root: Path, force: bool) -> bool:
     lower = int(target * (1 - tolerance))
     upper = int(target * (1 + tolerance))
 
+    meta = {"strategy": strategia, "target_chars": target,
+            "min_chars": lower, "max_chars": upper}
+    (out_dir / "meta.json").write_text(
+        json.dumps(meta, ensure_ascii=False), encoding="utf-8"
+    )
+
     lengths = [c["n_chars"] for c in chunks]
     min_c  = min(lengths)
     max_c  = max(lengths)
