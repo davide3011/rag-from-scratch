@@ -1,10 +1,4 @@
 # ─── Configurazione RAG ───────────────────────────────────────────────────────
-#
-# Modifica questo file per cambiare i parametri della pipeline.
-#
-# Uso:
-#   python rag.py --stem nietzsche
-# ──────────────────────────────────────────────────────────────────────────────
 
 # ── Retrieval ─────────────────────────────────────────────────────────────────
 
