@@ -64,8 +64,8 @@ Il file usato dalla pipeline è **`<stem>.md`** nella cartella `auto/`.
 Scarica e avvia [Ollama](https://ollama.com), poi installa i modelli:
 
 ```bash
-ollama pull nomic-embed-text    # embedding (obbligatorio)
-ollama pull qwen3.5:4b          # generazione LLM (o altro modello)
+ollama pull qwen3-embedding:0.6b    # embedding (obbligatorio)
+ollama pull qwen3.5:4b              # generazione LLM (o altro modello)
 ```
 
 ---
@@ -235,7 +235,7 @@ Output in `chunks/<stem>/`:
 | Parametro | Default | Descrizione |
 |-----------|---------|-------------|
 | `OLLAMA_MODEL` | `qwen3.5:4b` | Modello LLM per la generazione |
-| `EMBED_MODEL` | `nomic-embed-text` | Modello embedding |
+| `EMBED_MODEL` | `qwen3-embedding:0.6b` | Modello embedding |
 | `EMBED_MAX_CHARS` | 6000 | Caratteri massimi inviati al modello embedding |
 | `TOP_K` | 6 | Chunk recuperati per domanda |
 | `TEMPERATURE` | 0.2 | Creatività del modello (0 = deterministico) |

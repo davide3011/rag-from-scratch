@@ -24,11 +24,11 @@ NO_THINK = True
 # Modello di embedding usato da Ollama.
 # Deve corrispondere al modello usato durante la vettorizzazione (ingest.py).
 # Se cambi questo, devi rieseguire ingest.py con --force.
-EMBED_MODEL = "nomic-embed-text"
+EMBED_MODEL = "qwen3-embedding:0.6b"
 
 # Caratteri massimi inviati al modello di embedding.
 # Il testo viene troncato SOLO per il vettore; il documento completo
-# rimane in ChromaDB. nomic-embed-text: 8192 token ≈ 6000 char sicuri.
+# rimane in ChromaDB. qwen3-embedding: 32768 token — 6000 char è un limite conservativo.
 EMBED_MAX_CHARS: int = 6000
 
 # ── Ollama ────────────────────────────────────────────────────────────────────
