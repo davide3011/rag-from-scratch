@@ -43,7 +43,7 @@ EMBED_MODEL = "nomic-embed-text"   # ← cambia qui
 # Vettorizza un singolo documento
 .venv/bin/python ingestion/ingest.py --stem <nome>
 
-# Vettorizza tutti i documenti trovati in step-6/
+# Vettorizza tutti i documenti trovati in chunks/
 .venv/bin/python ingestion/ingest.py
 
 # Sovrascrive una collection già esistente
