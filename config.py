@@ -32,6 +32,11 @@ NO_THINK = True
 # Se cambi questo, devi rieseguire ingest.py con --force.
 EMBED_MODEL = "nomic-embed-text"
 
+# Caratteri massimi inviati al modello di embedding.
+# Il testo viene troncato SOLO per il vettore; il documento completo
+# rimane in ChromaDB. nomic-embed-text: 8192 token ≈ 6000 char sicuri.
+EMBED_MAX_CHARS: int = 6000
+
 # ── Ollama ────────────────────────────────────────────────────────────────────
 
 # URL del server Ollama (default: locale sulla porta 11434).

@@ -21,6 +21,7 @@ Uso:
 
 import argparse
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -37,16 +38,28 @@ CHUNKS_DIR = project_root / "chunks"
 CHROMA_DIR = project_root / "chroma_db"
 
 sys.path.insert(0, str(project_root))
-from config import EMBED_MODEL, OLLAMA_URL  # noqa: E402
+from config import EMBED_MODEL, EMBED_MAX_CHARS, OLLAMA_URL  # noqa: E402
 
 EMBED_ENDPOINT = f"{OLLAMA_URL}/api/embeddings"
 
 
 # ─── Ollama ────────────────────────────────────────────────────────────────────
 
+_HTML_TAG = re.compile(r"<[^>]+>")
+_HTML_ENT = re.compile(r"&[a-zA-Z0-9#]+;")
+
+
+def _clean_for_embed(text: str) -> str:
+    """Rimuove tag HTML ed entità prima dell'embedding; tronca al limite del modello."""
+    text = _HTML_TAG.sub(" ", text)
+    text = _HTML_ENT.sub(" ", text)
+    text = re.sub(r" {2,}", " ", text)
+    return text[:EMBED_MAX_CHARS]
+
+
 def embed(text: str, model: str) -> list[float]:
     """Chiama Ollama /api/embeddings e ritorna il vettore."""
-    payload = json.dumps({"model": model, "prompt": text}).encode()
+    payload = json.dumps({"model": model, "prompt": _clean_for_embed(text)}).encode()
     req = urllib.request.Request(
         EMBED_ENDPOINT,
         data=payload,
