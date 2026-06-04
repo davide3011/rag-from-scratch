@@ -1,6 +1,6 @@
 # Ollama — Verifica Ambiente
 
-Prima di procedere con la vettorizzazione (step 8) devi avere installato:
+Prima di procedere con la vettorizzazione devi avere installato:
 
 - **Ollama** — server locale per LLM e embedding
 - un **modello di embedding** (es. `qwen3-embedding:0.6b`, `bge-m3`)
