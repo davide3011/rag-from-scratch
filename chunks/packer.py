@@ -41,9 +41,18 @@ def _build_chunk(blocks: list[Block], index: int, config: ChunkerConfig,
         header_path=header_path,
         block_ids=[b.id for b in blocks],
         flags={
-            "has_code":    any(b.kind == "code"  for b in blocks),
-            "has_table":   any(b.kind == "table" for b in blocks),
-            "has_math":    any(b.kind == "math"  for b in blocks),
+            "has_code":    any(b.kind == "code" for b in blocks),
+            "has_table":   any(
+                b.kind == "table"
+                or (b.kind == "html" and "<table" in b.content.lower())
+                for b in blocks
+            ),
+            "has_math":    any(
+                b.kind == "math"
+                or "$$" in b.content
+                or r"\begin{" in b.content
+                for b in blocks
+            ),
             "is_overflow": total_chars > config.max_chars,
             "is_sparse":   total_chars < config.min_chars,
         },
