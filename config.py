@@ -19,18 +19,6 @@ TEMPERATURE = 0.2
 # False = ragionamento interno abilitato (più lento ma potenzialmente più accurato)
 NO_THINK = True
 
-# ── Embedding ─────────────────────────────────────────────────────────────────
-
-# Modello di embedding usato da Ollama.
-# Deve corrispondere al modello usato durante la vettorizzazione (ingest.py).
-# Se cambi questo, devi rieseguire ingest.py con --force.
-EMBED_MODEL = "bge-m3"
-
-# Caratteri massimi inviati al modello di embedding.
-# Il testo viene troncato SOLO per il vettore; il documento completo
-# rimane in ChromaDB. qwen3-embedding: 32768 token — 6000 char è un limite conservativo.
-EMBED_MAX_CHARS: int = 6000
-
 # ── Ollama ────────────────────────────────────────────────────────────────────
 
 # URL del server Ollama (default: locale sulla porta 11434).
