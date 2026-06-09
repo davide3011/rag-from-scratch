@@ -62,7 +62,8 @@ def _parse_ollama_models(raw_output: str) -> list[str]:
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 try:
-    from config import EMBED_MODEL as CONFIGURED_EMBED, OLLAMA_MODEL as CONFIGURED_LLM
+    from ingestion.config import EMBED_MODEL as CONFIGURED_EMBED
+    from rag.config import OLLAMA_MODEL as CONFIGURED_LLM
 except Exception:
     CONFIGURED_EMBED = None
     CONFIGURED_LLM = None

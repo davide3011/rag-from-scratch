@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-import config as _cfg
+from rag import config as _cfg
 
 OLLAMA_URL  = _cfg.OLLAMA_URL
 MODEL       = _cfg.OLLAMA_MODEL
