@@ -133,7 +133,7 @@ def answer(question: str, collection: chromadb.Collection, verbose: bool) -> Non
     try:
         chunks = retrieve(collection, question)
     except (urllib.error.URLError, OSError) as e:
-        print(f"❌ Errore embedding: {e}")
+        print(f"ERRORE embedding: {e}")
         return
 
     if verbose:
@@ -151,7 +151,7 @@ def answer(question: str, collection: chromadb.Collection, verbose: bool) -> Non
     try:
         response = call_ollama(prompt, system=system)
     except (urllib.error.URLError, OSError) as e:
-        print(f"❌ Errore generazione: {e}")
+        print(f"ERRORE generazione: {e}")
         return
 
     print(f"\n{response}\n")
@@ -234,13 +234,13 @@ def main() -> int:
     print()
 
     if not CHROMA_DIR.exists():
-        print("❌ chroma_db/ non trovata — esegui prima ingestion")
+        print("ERRORE: chroma_db/ non trovata — esegui prima ingestion")
         return 1
 
     client = chromadb.PersistentClient(path=str(CHROMA_DIR))
     collections = [c.name for c in client.list_collections()]
     if collection_name not in collections:
-        print(f"❌ Collection '{collection_name}' non trovata in chroma_db/")
+        print(f"ERRORE: Collection '{collection_name}' non trovata in chroma_db/")
         if args.stem:
             print(f"   → python ingestion/ingest.py --stem {collection_name}")
         else:
@@ -248,7 +248,7 @@ def main() -> int:
         return 1
 
     collection = client.get_collection(collection_name)
-    print(f"✅ Collection '{collection_name}' caricata ({collection.count()} chunk)\n")
+    print(f"OK Collection '{collection_name}' caricata ({collection.count()} chunk)\n")
 
     run_loop(collection)
     return 0
