@@ -44,3 +44,26 @@ def test_lines_preserves_source():
     _, lines = parse(md)
     assert lines[0] == "Riga 1"
     assert lines[1] == "Riga 2"
+
+
+def test_parse_math_block():
+    md = "# T\n\n$$\nE=mc^2\n$$\n"
+    tokens, lines = parse(md)
+    types = [t.type for t in tokens]
+    assert "math_block" in types
+
+
+def test_math_block_has_source_map():
+    md = "# T\n\n$$\nE=mc^2\n$$\n"
+    tokens, lines = parse(md)
+    mb = next(t for t in tokens if t.type == "math_block")
+    assert mb.map is not None
+    assert "E=mc^2" in mb.content
+
+
+def test_parse_math_inline_stays_in_paragraph():
+    md = "Testo con $x^2$ inline.\n"
+    tokens, lines = parse(md)
+    types = [t.type for t in tokens]
+    assert "paragraph_open" in types
+    assert "math_block" not in types
