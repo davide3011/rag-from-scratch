@@ -226,7 +226,7 @@ function addMessage(role, content, sources) {
         const doc  = s.source      || '';
         const path = s.header_path || '';
         chip.innerHTML = path
-          ? `<span class="src-doc">${esc(doc)}</span> › <span class="src-path">${esc(path)}</span>`
+          ? `<span class="src-doc">${esc(doc)}</span> &gt; <span class="src-path">${esc(path)}</span>`
           : `<span class="src-doc">${esc(doc)}</span>`;
         srcDiv.appendChild(chip);
       });
