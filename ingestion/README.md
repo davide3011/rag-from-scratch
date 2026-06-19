@@ -1,21 +1,21 @@
-# Ingestion — Vettorizzazione
+# Ingestion — Vectorisation
 
-Legge i chunk prodotti dal chunker, genera gli embedding tramite Ollama e li
-salva in ChromaDB (vector store persistente su disco).
-
----
-
-## Prerequisiti
-
-- Chunking completato (esiste `chunks/<stem>/chunks.json`)
-- Ollama attivo con il modello di embedding scaricato
-- `chromadb` installato (`pip install -r requirements.txt`)
+Reads the chunks produced by the chunker, generates embeddings via Ollama and
+saves them in ChromaDB (persistent vector store on disk).
 
 ---
 
-## Verifica ambiente
+## Prerequisites
 
-Prima di eseguire l'ingestion, verifica che Ollama e i modelli siano disponibili:
+- Chunking completed (`chunks/<stem>/chunks.json` exists)
+- Ollama running with the embedding model downloaded
+- `chromadb` installed (`pip install -r requirements.txt`)
+
+---
+
+## Environment check
+
+Before running ingestion, verify that Ollama and the models are available:
 
 ```bash
 .venv/bin/python ollama/check_env.py
@@ -23,102 +23,102 @@ Prima di eseguire l'ingestion, verifica che Ollama e i modelli siano disponibili
 
 ---
 
-## Configurazione modello
+## Model configuration
 
-Il modello di embedding viene letto da **`config.py`**:
+The embedding model is read from **`config.py`**:
 
 ```python
 # config.py
-EMBED_MODEL = "qwen3-embedding:0.6b"   # ← cambia qui
+EMBED_MODEL = "qwen3-embedding:0.6b"   # ← change here
 ```
 
-> Il modello scelto qui deve corrispondere a quello usato in rag.py.
-> Se lo cambi dopo aver già vettorizzato, devi rieseguire ingestion con `--force`.
+> The model chosen here must match the one used in rag.py.
+> If you change it after already vectorising, you must re-run ingestion with `--force`.
 
 ---
 
-## Uso
+## Usage
 
 ```bash
-# Vettorizza un singolo documento
-.venv/bin/python ingestion/ingest.py --stem <nome>
+# Vectorise a single document
+.venv/bin/python ingestion/ingest.py --stem <name>
 
-# Vettorizza tutti i documenti trovati in chunks/
+# Vectorise all documents found in chunks/
 .venv/bin/python ingestion/ingest.py
 
-# Sovrascrive una collection già esistente
-.venv/bin/python ingestion/ingest.py --stem <nome> --force
+# Overwrite an existing collection
+.venv/bin/python ingestion/ingest.py --stem <name> --force
 
-# Override modello (senza modificare config.py)
-.venv/bin/python ingestion/ingest.py --stem <nome> --model bge-m3
+# Override model (without modifying config.py)
+.venv/bin/python ingestion/ingest.py --stem <name> --model bge-m3
 ```
 
 ---
 
 ## Output
 
-I vettori vengono salvati in `chroma_db/<stem>/` come collection ChromaDB con
-distanza coseno. La directory è ignorata da git (generata automaticamente).
+Vectors are saved in `chroma_db/<stem>/` as a ChromaDB collection with
+cosine distance. The directory is ignored by git (generated automatically).
 
 ---
 
-## Modelli supportati
+## Supported models
 
-Stessi modelli raccomandati nel [README di ollama](../ollama/README.md).
-Il modello deve essere scaricato in Ollama prima di eseguire questo script
-(`ollama pull <modello>`).
+Same models recommended in the [ollama README](../ollama/README.md).
+The model must be downloaded in Ollama before running this script
+(`ollama pull <model>`).
 
 ---
 
-## Regole d'oro per parametri ottimali
+## Golden rules for optimal parameters
 
-### Modello di embedding
+### Embedding model
 
-**Usa un modello multilingue per testi italiani.**
-I modelli English-first (`mxbai-embed-large`, `all-minilm`)
-producono vettori di qualità inferiore su italiano, con retrieval meno preciso.
-Prima scelta: `qwen3-embedding:0.6b` — stesso ecosistema di `qwen3.5:4b`, ottimo multilingue.
+**Use a multilingual model for non-English texts.**
+English-first models (`mxbai-embed-large`, `all-minilm`)
+produce lower-quality vectors on Italian and other languages, with less precise retrieval.
+First choice: `bge-m3` — excellent multilingual, 1024 dimensions, 8192 token window.
 
-**Più dimensioni = retrieval più preciso, ma più spazio su disco.**
+**More dimensions = more precise retrieval, but more disk space.**
 
-| Dimensioni | Modelli | Quando usarlo |
+| Dimensions | Models | When to use |
 |---|---|---|
-| 1024 | `qwen3-embedding:0.6b`, `bge-m3` | documenti tecnici, testi lunghi |
-| 768 | `nomic-embed-text` | leggero, parzialmente multilingue |
-| 384 | `all-minilm` | solo per test rapidi |
+| 1024 | `bge-m3`, `qwen3-embedding:0.6b` | technical documents, long texts |
+| 768 | `nomic-embed-text` | lightweight, partially multilingual |
+| 384 | `all-minilm` | quick tests only |
 
-**Usa la stessa famiglia LLM + embedding quando possibile.**
-`qwen3-embedding` + `qwen3.5` condividono tokenizer e spazio semantico —
-il retrieval è più coerente rispetto a modelli di famiglie diverse.
+**Use the same LLM + embedding family when possible.**
+`qwen3-embedding` + `qwen3.5` share tokenizer and semantic space —
+retrieval is more consistent compared to models from different families.
 
-### Coerenza tra ingest e retrieval
+### Consistency between ingest and retrieval
 
-**`EMBED_MODEL` deve essere identico in `ingest.py` e `rag.py`.**
-ChromaDB memorizza i vettori generati con un certo modello. Se `rag.py` usa un
-modello diverso per la query di ricerca, gli spazi vettoriali non corrispondono
-e il retrieval restituisce risultati casuali — senza alcun errore visibile.
+**`EMBED_MODEL` must be identical in `ingest.py` and `rag.py`.**
+ChromaDB stores vectors generated with a specific model. If `rag.py` uses a
+different model for the search query, the vector spaces do not match
+and retrieval returns random results — with no visible error.
 
-**Dopo aver cambiato `EMBED_MODEL`, riesegui sempre con `--force`.**
-Senza `--force` lo script salta la collection già esistente — i vecchi vettori
-(generati col modello precedente) restano e continuano a essere usati da `rag.py`.
+**After changing `EMBED_MODEL`, always re-run with `--force`.**
+Without `--force` the script skips the existing collection — the old vectors
+(generated with the previous model) remain and continue to be used by `rag.py`.
 
 ```bash
-# Cambio modello → ricrea sempre la collection
-.venv/bin/python ingestion/ingest.py --stem <nome> --force
+# Model change → always recreate the collection
+.venv/bin/python ingestion/ingest.py --stem <name> --force
 ```
 
-### Quando usare `--force`
+### When to use `--force`
 
-| Situazione | `--force` necessario? |
+| Situation | `--force` required? |
 |---|---|
-| Prima esecuzione | No |
-| Hai cambiato `EMBED_MODEL` | **Sì** |
-| Hai migliorato i chunk in chunks/ | **Sì** |
-| Hai aggiunto nuovi documenti (stem diverso) | No |
-| Vuoi solo verificare che funzioni | No |
+| First run | No |
+| You changed `EMBED_MODEL` | **Yes** |
+| You improved chunks in chunks/ | **Yes** |
+| You added new documents (different stem) | No |
+| You just want to verify it works | No |
 
-### Distanza vettoriale
+### Vector distance
 
-Lo script usa **distanza coseno** (hardcoded), che è la scelta corretta per
-embedding testuali — misura l'angolo tra vettori indipendentemente dalla loro
-lunghezza. Non cambiare questo parametro.
+The script uses **cosine distance** (hardcoded), which is the correct choice for
+text embeddings — it measures the angle between vectors regardless of their
+length. Do not change this parameter.

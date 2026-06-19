@@ -1,44 +1,44 @@
 # RAG from scratch
 
-Sono appassionato di intelligenza artificiale e questo progetto nasce dalla curiosita' di capire come funziona davvero un sistema RAG costruendolo da zero, senza usare framework che nascondono i dettagli. Nessuna API esterna, nessun dato che lascia la macchina: tutto gira in locale.
+I am passionate about artificial intelligence and this project was born from the curiosity to understand how a RAG system really works by building it from scratch, without using frameworks that hide the details. No external APIs, no data leaving the machine: everything runs locally.
 
-Il risultato e' una pipeline completa che trasforma PDF in un assistente interrogabile in linguaggio naturale. L'ho sviluppato e testato principalmente su manuali tecnici di ingegneria — documenti densi, con formule, tabelle e gerarchie di sezioni profonde — ma funziona su qualsiasi PDF ben strutturato: paper accademici, documentazione tecnica, archivi personali.
+The result is a complete pipeline that transforms PDFs into a queryable assistant in natural language. I developed and tested it primarily on engineering technical manuals — dense documents with formulas, tables and deep section hierarchies — but it works on any well-structured PDF: academic papers, technical documentation, personal archives.
 
-L'idea e' semplice: MinerU estrae il testo dal PDF producendo un Markdown strutturato, il chunker lo divide in blocchi semantici coerenti, gli embedding li trasformano in vettori numerici, ChromaDB li indicizza, e Ollama genera le risposte partendo dai chunk piu' rilevanti per la domanda. Ogni componente e' sostituibile e configurabile.
+The idea is simple: MinerU extracts text from the PDF producing structured Markdown, the chunker splits it into coherent semantic blocks, embeddings transform them into numerical vectors, ChromaDB indexes them, and Ollama generates answers starting from the most relevant chunks for the question. Every component is replaceable and configurable.
 
 **Stack:** Python · MinerU · ChromaDB · Ollama  
-**Chunking:** AST-based, deterministico, senza LLM  
-**Embedding + Generazione:** Ollama (locale, nessun dato inviato a server esterni)  
-**Licenza:** [MIT](LICENSE)
+**Chunking:** AST-based, deterministic, no LLM  
+**Embedding + Generation:** Ollama (local, no data sent to external servers)  
+**License:** [MIT](LICENSE)
 
-Il PDF viene convertito da **MinerU** in un file Markdown strutturato (`sources/<stem>.md`). Il **chunker** lo analizza e produce una lista di chunk semantici (`chunks/<stem>/chunks.json`). Il modulo di **ingest** genera gli embedding tramite Ollama e li indicizza in ChromaDB (`chroma_db/`). Infine **rag.py** (o la GUI) riceve la domanda, recupera i chunk piu' rilevanti e genera la risposta.
+The PDF is converted by **MinerU** into a structured Markdown file (`sources/<stem>.md`). The **chunker** analyses it and produces a list of semantic chunks (`chunks/<stem>/chunks.json`). The **ingest** module generates embeddings via Ollama and indexes them in ChromaDB (`chroma_db/`). Finally **rag.py** (or the GUI) receives the question, retrieves the most relevant chunks and generates the answer.
 
 ---
 
-## Requisiti minimi
+## Minimum requirements
 
-| Risorsa | Minimo | Note |
-|---------|--------|------|
-| Python | 3.10 – 3.13 | testato su 3.11 |
-| RAM | 8 GB | 16 GB+ per modelli LLM grandi |
-| Disco | 5 GB liberi | + spazio modelli Ollama (~4 GB per bge-m3 + qwen3.5:4b) |
-| GPU | non necessaria | accelera MinerU e i modelli LLM in modo significativo |
+| Resource | Minimum | Notes |
+|----------|---------|-------|
+| Python | 3.10 – 3.13 | tested on 3.11 |
+| RAM | 8 GB | 16 GB+ for large LLM models |
+| Disk | 5 GB free | + Ollama model space (~4 GB for bge-m3 + qwen3.5:4b) |
+| GPU | not required | significantly speeds up MinerU and LLM models |
 | OS | Linux, macOS, Windows (WSL2) | |
 
-**Dipendenze Python** — installate via `requirements.txt`:
+**Python dependencies** — installed via `requirements.txt`:
 
-- `chromadb` — database vettoriale locale
-- `markdown-it-py` + `mdit-py-plugins` — parser Markdown AST-based per il chunking
-- `PySide6` — interfaccia grafica desktop (opzionale, solo per la GUI)
+- `chromadb` — local vector database
+- `markdown-it-py` + `mdit-py-plugins` — AST-based Markdown parser for chunking
+- `PySide6` — desktop GUI (optional, only for the GUI)
 
-**Dipendenze esterne:**
+**External dependencies:**
 
-- [Ollama](https://ollama.com) — server locale per embedding e generazione LLM
-- [MinerU](https://github.com/opendatalab/MinerU) — conversione PDF → Markdown (opzionale se hai gia' i file `.md`)
+- [Ollama](https://ollama.com) — local server for embedding and LLM generation
+- [MinerU](https://github.com/opendatalab/MinerU) — PDF → Markdown conversion (optional if you already have `.md` files)
 
 ---
 
-## Setup ambiente
+## Environment setup
 
 ```bash
 python -m venv .venv
@@ -48,165 +48,165 @@ pip install -r requirements.txt
 
 ---
 
-## Passo 1 — Converti i PDF con MinerU
+## Step 1 — Convert PDFs with MinerU
 
-MinerU estrae il testo dai PDF producendo Markdown strutturato con tabelle, formule e immagini. Gestisce bene anche PDF scansionati tramite OCR.
+MinerU extracts text from PDFs producing structured Markdown with tables, formulas and images. It also handles scanned PDFs via OCR.
 
-### Opzione A — Google Colab (consigliata, usa la GPU gratuita di Google)
+### Option A — Google Colab (recommended, uses Google's free GPU)
 
-Il notebook `mineru.ipynb` esegue MinerU su Colab sfruttando la GPU gratuita. E' la scelta piu' comoda se non hai una GPU locale o se i PDF sono pesanti.
+The `mineru.ipynb` notebook runs MinerU on Colab using the free GPU. It is the most convenient choice if you don't have a local GPU or if the PDFs are large.
 
-1. Apri `mineru.ipynb` su Google Colab
-2. Carica i PDF nella cartella `input/` indicata nelle celle
-3. Esegui tutte le celle — al termine viene scaricato uno ZIP per ogni documento
-4. Decomprimi gli ZIP nella cartella `sources/` del progetto:
+1. Open `mineru.ipynb` on Google Colab
+2. Upload your PDFs to the `input/` folder indicated in the cells
+3. Run all cells — at the end a ZIP is downloaded for each document
+4. Extract the ZIPs into the `sources/` folder of the project:
 
 ```
 sources/
 └── <stem>_output/
     └── auto/
-        ├── <stem>.md       ← input della pipeline
+        ├── <stem>.md       ← pipeline input
         └── images/
 ```
 
-### Opzione B — Installazione locale
+### Option B — Local installation
 
 ```bash
-pip install "mineru[all]"    # scarica ~15 GB di modelli al primo avvio
+pip install "mineru[all]"    # downloads ~15 GB of models on first run
 
-mineru -p documento.pdf -o sources/<stem>_output/ -b pipeline
-# Con GPU CUDA:
-mineru -p documento.pdf -o sources/<stem>_output/ -b hybrid-auto-engine
+mineru -p document.pdf -o sources/<stem>_output/ -b pipeline
+# With CUDA GPU:
+mineru -p document.pdf -o sources/<stem>_output/ -b hybrid-auto-engine
 ```
 
 ---
 
-## Passo 2 — Chunking
+## Step 2 — Chunking
 
-Il chunker analizza il Markdown con un parser AST, identifica blocchi semantici (paragrafi, tabelle, formule, codice) e li impacchetta in chunk ottimizzati per il retrieval.
+The chunker analyses the Markdown with an AST parser, identifies semantic blocks (paragraphs, tables, formulas, code) and packs them into chunks optimised for retrieval.
 
 ```bash
-python chunks/chunker.py --stem <stem>     # singolo documento
-python chunks/chunker.py                   # tutti i documenti in sources/
-python chunks/chunker.py --stem <stem> --force   # rigenera anche se esiste gia'
+python chunks/chunker.py --stem <stem>     # single document
+python chunks/chunker.py                   # all documents in sources/
+python chunks/chunker.py --stem <stem> --force   # regenerate even if already present
 ```
 
 Output in `chunks/<stem>/`: `chunks.json`, `meta.json`, `report.json`.
 
-### Configurazione — `chunks/config.py`
+### Configuration — `chunks/config.py`
 
-| Parametro | Default | Descrizione |
+| Parameter | Default | Description |
 |-----------|---------|-------------|
-| `max_chars` | `1200` | Dimensione massima di un chunk (caratteri) |
-| `min_chars` | `80` | Soglia minima; chunk piu' piccoli vengono accorpati al successivo |
-| `target_chars` | `800` | Dimensione target per il packing dei blocchi |
-| `context_depth` | `3` | Livelli di heading inclusi come prefisso nel testo per l'embedding |
-| `skip_headings` | vedi file | Sezioni saltate completamente (indice, sommario, ecc.) |
-| `skip_pre_heading` | `True` | Salta il contenuto prima del primo heading (copertine, ecc.) |
-| `atomic_types` | `table, code, list, math, html` | Tipi di blocco che non vengono mai spezzati |
+| `max_chars` | `1200` | Maximum chunk size (characters) |
+| `min_chars` | `80` | Minimum threshold; smaller chunks are merged into the next one |
+| `target_chars` | `800` | Target size for block packing |
+| `context_depth` | `3` | Heading levels included as prefix in the embedding text |
+| `skip_headings` | see file | Sections skipped entirely (index, summary, etc.) |
+| `skip_pre_heading` | `True` | Skip content before the first heading (covers, etc.) |
+| `atomic_types` | `table, code, list, math, html` | Block types that are never split |
 
-**Come scegliere i parametri di chunking:**
+**How to choose chunking parameters:**
 
-- **`max_chars` e `target_chars`**: dipendono dalla lunghezza media dei paragrafi del tuo documento e dalla finestra di contesto del modello di embedding. Con `bge-m3` (8192 token) i valori di default vanno bene per la maggior parte dei manuali tecnici. Se i tuoi paragrafi sono molto corti (documentazione stile reference), abbassa `target_chars` a 400–500 per evitare chunk troppo eterogenei. Se sono molto lunghi (testi narrativi), puoi salire fino a 1500–2000.
-- **`context_depth`**: determina quanti livelli di heading vengono preposti al testo nell'embedding (es. "Capitolo 3 > Sezione 3.2 > contenuto"). Valore 2–3 e' ottimale per documenti con gerarchia profonda come manuali tecnici. Con documenti piatti (un solo livello di heading) metti 1.
-- **`skip_headings`**: aggiungi i titoli delle sezioni che non vuoi indicizzare (indici, bibliografie, ringraziamenti). Il confronto e' case-insensitive e per prefisso, quindi `"appendice"` cattura anche "Appendice A", "Appendice B", ecc.
-- **`min_chars`**: lascia il default a meno che il documento non abbia molti paragrafi di una riga (caption, label) che vuoi escludere — in quel caso alzalo a 150–200.
+- **`max_chars` and `target_chars`**: depend on the average paragraph length of your document and the context window of the embedding model. With `bge-m3` (8192 tokens) the default values work well for most technical manuals. If your paragraphs are very short (reference-style documentation), lower `target_chars` to 400–500 to avoid overly heterogeneous chunks. If they are very long (narrative texts), you can go up to 1500–2000.
+- **`context_depth`**: determines how many heading levels are prepended to the text in the embedding (e.g. "Chapter 3 > Section 3.2 > content"). Value 2–3 is optimal for documents with deep hierarchy such as technical manuals. For flat documents (single heading level) set it to 1.
+- **`skip_headings`**: add the titles of sections you do not want to index (indexes, bibliographies, acknowledgements). The comparison is case-insensitive and by prefix, so `"appendix"` also catches "Appendix A", "Appendix B", etc.
+- **`min_chars`**: leave at default unless the document has many single-line paragraphs (captions, labels) that you want to exclude — in that case raise it to 150–200.
 
 ---
 
-## Passo 3 — Vettorizzazione (ingest)
+## Step 3 — Vectorisation (ingest)
 
-Genera gli embedding dei chunk e li indicizza in ChromaDB. Richiede Ollama attivo.
+Generates embeddings for the chunks and indexes them in ChromaDB. Requires Ollama to be running.
 
 ```bash
-ollama serve                               # avvia Ollama se non e' gia' in esecuzione
-ollama pull bge-m3                         # modello embedding (una volta sola)
+ollama serve                               # start Ollama if not already running
+ollama pull bge-m3                         # embedding model (once only)
 
-python ingestion/ingest.py --stem <stem>   # singolo documento
-python ingestion/ingest.py --collection <nome> --stems doc1 doc2 doc3   # multi-documento
-python ingestion/ingest.py --stem <stem> --force   # rigenera dopo modifiche
+python ingestion/ingest.py --stem <stem>   # single document
+python ingestion/ingest.py --collection <name> --stems doc1 doc2 doc3   # multi-document
+python ingestion/ingest.py --stem <stem> --force   # regenerate after changes
 ```
 
-Con `--collection` tutti i documenti vengono indicizzati insieme e sono interrogabili con un'unica query — utile quando i temi si sovrappongono o vuoi fare confronti tra documenti.
+With `--collection` all documents are indexed together and can be queried with a single query — useful when topics overlap or you want to compare documents.
 
-### Configurazione — `ingestion/config.py`
+### Configuration — `ingestion/config.py`
 
-| Parametro | Default | Descrizione |
+| Parameter | Default | Description |
 |-----------|---------|-------------|
-| `EMBED_MODEL` | `bge-m3` | Modello Ollama per gli embedding |
-| `EMBED_MAX_CHARS` | `6000` | Caratteri massimi inviati al modello per chunk |
-| `OLLAMA_URL` | `http://localhost:11434` | URL del server Ollama |
+| `EMBED_MODEL` | `bge-m3` | Ollama model for embeddings |
+| `EMBED_MAX_CHARS` | `6000` | Maximum characters sent to the model per chunk |
+| `OLLAMA_URL` | `http://localhost:11434` | Ollama server URL |
 
-**Come scegliere il modello di embedding:**
+**How to choose the embedding model:**
 
-Il catalogo completo e' disponibile su [ollama.com/search?c=embedding](https://ollama.com/search?c=embedding). Alcuni punti di riferimento:
+The full catalogue is available at [ollama.com/search?c=embedding](https://ollama.com/search?c=embedding). Some reference points:
 
-| Modello | Dim. | Note |
-|---------|------|------|
-| `bge-m3` | ~1 GB | Consigliato: multilingua, robusto su testi tecnici, finestra 8192 token |
-| `nomic-embed-text` | ~274 MB | Leggero, buono per prove rapide; solo inglese |
-| `mxbai-embed-large` | ~670 MB | Qualita' alta su benchmark inglesi |
-| `bge-large` | ~670 MB | Variante grande di bge, multilingua |
-| `snowflake-arctic-embed` | ~670 MB | Ottimizzato per retrieval su testi lunghi |
-| `all-minilm` | ~46 MB | Molto leggero, qualita' ridotta |
+| Model | Size | Notes |
+|-------|------|-------|
+| `bge-m3` | ~1 GB | Recommended: multilingual, robust on technical texts, 8192 token window |
+| `nomic-embed-text` | ~274 MB | Lightweight, good for quick tests; English only |
+| `mxbai-embed-large` | ~670 MB | High quality on English benchmarks |
+| `bge-large` | ~670 MB | Large bge variant, multilingual |
+| `snowflake-arctic-embed` | ~670 MB | Optimised for retrieval on long texts |
+| `all-minilm` | ~46 MB | Very lightweight, reduced quality |
 
-**Attenzione:** se cambi `EMBED_MODEL` devi rieseguire l'ingest con `--force` su tutti i documenti — i vettori generati da modelli diversi non sono compatibili.
+**Note:** if you change `EMBED_MODEL` you must re-run ingest with `--force` on all documents — vectors generated by different models are not compatible.
 
 ---
 
-## Passo 4 — Interrogazione
+## Step 4 — Querying
 
-### Da terminale
+### From terminal
 
 ```bash
-ollama pull qwen3.5:4b                     # modello LLM (una volta sola)
+ollama pull qwen3.5:4b                     # LLM model (once only)
 
-python rag/rag.py --collection <nome>      # RAG interattivo
-python rag/rag.py --stem <stem>            # scorciatoia per collection a documento singolo
+python rag/rag.py --collection <name>      # interactive RAG
+python rag/rag.py --stem <stem>            # shortcut for single-document collection
 
-python rag/retrieve.py --collection <nome> # retrieval puro senza LLM (debug)
+python rag/retrieve.py --collection <name> # pure retrieval without LLM (debug)
 python rag/retrieve.py --stem <stem> --top-k 10
 ```
 
-Nel loop: digita la domanda e premi Invio. Aggiungi `-v` alla fine per vedere i chunk recuperati con i relativi score di similarita'.
+In the loop: type your question and press Enter. Add `-v` at the end to see the retrieved chunks with their similarity scores.
 
-### Con la GUI desktop
+### With the desktop GUI
 
 ```bash
 python gui/main.py
-python gui/main.py --collection <nome>
+python gui/main.py --collection <name>
 ```
 
-La GUI mostra le risposte con Markdown e formule matematiche renderizzate (KaTeX). Il tema chiaro/scuro e' selezionabile dal pulsante in alto a destra.
+The GUI displays answers with rendered Markdown and mathematical formulas (KaTeX). The light/dark theme can be selected from the button in the top right.
 
-### Configurazione — `rag/config.py`
+### Configuration — `rag/config.py`
 
-| Parametro | Default | Descrizione |
+| Parameter | Default | Description |
 |-----------|---------|-------------|
-| `OLLAMA_MODEL` | `qwen3.5:4b` | Modello LLM per la generazione |
-| `TOP_K` | `6` | Numero di chunk recuperati per ogni domanda |
-| `TEMPERATURE` | `0.2` | 0 = deterministico, valori alti = piu' creativo |
-| `NO_THINK` | `True` | Disabilita il reasoning interno (piu' veloce; solo modelli Qwen3) |
-| `OLLAMA_URL` | `http://localhost:11434` | URL del server Ollama |
-| `SYSTEM_PROMPT` | vedi file | Istruzioni di sistema inviate al modello prima del contesto |
+| `OLLAMA_MODEL` | `qwen3.5:4b` | LLM model for generation |
+| `TOP_K` | `6` | Number of chunks retrieved per question |
+| `TEMPERATURE` | `0.2` | 0 = deterministic, higher values = more creative |
+| `NO_THINK` | `True` | Disables internal reasoning (faster; Qwen3 models only) |
+| `OLLAMA_URL` | `http://localhost:11434` | Ollama server URL |
+| `SYSTEM_PROMPT` | see file | System instructions sent to the model before the context |
 
-**Come scegliere i parametri RAG:**
+**How to choose RAG parameters:**
 
-- **`OLLAMA_MODEL`**: il catalogo completo e' su [ollama.com/library](https://ollama.com/library). Scegli in base alla RAM disponibile:
+- **`OLLAMA_MODEL`**: the full catalogue is at [ollama.com/library](https://ollama.com/library). Choose based on available RAM:
 
-  | Modello | RAM indicativa | Note |
-  |---------|---------------|------|
-  | `qwen3:1.7b` | ~1.5 GB | Minimo; buono solo per domande semplici |
-  | `phi4-mini` | ~2.5 GB | Compatto ma sorprendentemente capace |
-  | `qwen3.5:4b` | ~2.5 GB | Default consigliato: buon equilibrio qualita'/velocita' |
-  | `gemma3:4b` | ~3 GB | Alternativa Google, buono in italiano |
-  | `llama3.2:3b` | ~2 GB | Veloce, buono per inglese |
-  | `mistral:7b` | ~4.5 GB | Solido su testi tecnici in italiano e inglese |
-  | `qwen3:8b` | ~5 GB | Qualita' alta, richiede 16+ GB RAM totali |
-  | `llama3.1:8b` | ~5 GB | Meta, ottimo ragionamento, inglese principalmente |
-  | `deepseek-r1:8b` | ~5 GB | Reasoning avanzato; piu' lento ma preciso su domande complesse |
+  | Model | Indicative RAM | Notes |
+  |-------|---------------|-------|
+  | `qwen3:1.7b` | ~1.5 GB | Minimum; good only for simple questions |
+  | `phi4-mini` | ~2.5 GB | Compact but surprisingly capable |
+  | `qwen3.5:4b` | ~2.5 GB | Recommended default: good quality/speed balance |
+  | `gemma3:4b` | ~3 GB | Google alternative, good on Italian |
+  | `llama3.2:3b` | ~2 GB | Fast, good for English |
+  | `mistral:7b` | ~4.5 GB | Solid on technical texts in Italian and English |
+  | `qwen3:8b` | ~5 GB | High quality, requires 16+ GB total RAM |
+  | `llama3.1:8b` | ~5 GB | Meta, excellent reasoning, mainly English |
+  | `deepseek-r1:8b` | ~5 GB | Advanced reasoning; slower but precise on complex questions |
 
-- **`TOP_K`**: quanti chunk vengono recuperati e inclusi nel contesto. Valori bassi (3–4) danno risposte piu' precise ma rischiano di perdere informazioni distribuite su piu' sezioni. Valori alti (8–10) danno piu' contesto ma aumentano il tempo di generazione e possono introdurre rumore. 6 e' un buon default per manuali tecnici.
-- **`TEMPERATURE`**: per domande fattuali su documenti tecnici tienila bassa (0.1–0.2). Valori piu' alti (0.5–0.7) sono utili solo se vuoi risposte piu' discorsive o comparative.
-- **`NO_THINK`**: `True` rende le risposte piu' rapide disabilitando il ragionamento interno dei modelli Qwen3. Mettilo a `False` per domande complesse che richiedono ragionamento multi-step.
-- **`SYSTEM_PROMPT`**: personalizzalo in base al tipo di documento. Il default e' calibrato per documenti tecnici in italiano. Se usi documenti in inglese o vuoi risposte piu' strutturate, modificalo direttamente nel file.
+- **`TOP_K`**: how many chunks are retrieved and included in the context. Low values (3–4) give more precise answers but risk missing information spread across multiple sections. High values (8–10) give more context but increase generation time and can introduce noise. 6 is a good default for technical manuals.
+- **`TEMPERATURE`**: for factual questions on technical documents keep it low (0.1–0.2). Higher values (0.5–0.7) are useful only if you want more discursive or comparative answers.
+- **`NO_THINK`**: `True` makes answers faster by disabling internal reasoning in Qwen3 models. Set to `False` for complex questions requiring multi-step reasoning.
+- **`SYSTEM_PROMPT`**: customise it based on the type of document. The default is calibrated for technical documents in Italian. If you use English documents or want more structured answers, edit it directly in the file.

@@ -1,81 +1,81 @@
-# Ollama — Verifica Ambiente
+# Ollama — Environment Check
 
-Prima di procedere con la vettorizzazione devi avere installato:
+Before proceeding with vectorisation you need to have installed:
 
-- **Ollama** — server locale per LLM e embedding
-- un **modello di embedding** (es. `qwen3-embedding:0.6b`, `bge-m3`)
-- un **modello LLM** (es. `qwen3.5:4b`)
-- **chromadb** — libreria Python per il vector store
+- **Ollama** — local server for LLMs and embeddings
+- an **embedding model** (e.g. `bge-m3`, `qwen3-embedding:0.6b`)
+- an **LLM model** (e.g. `qwen3.5:4b`)
+- **chromadb** — Python library for the vector store
 
 ---
 
-## 1. Installa Ollama
+## 1. Install Ollama
 
 ```bash
 curl -fsSL https://ollama.com/install.sh | sh
 ```
 
-Verifica che il servizio sia attivo:
+Verify the service is running:
 
 ```bash
 ollama list
 ```
 
-### Disinstalla Ollama
+### Uninstall Ollama
 
 ```bash
-# Ferma e rimuovi il servizio systemd
+# Stop and remove the systemd service
 sudo systemctl stop ollama
 sudo systemctl disable ollama
 sudo rm /etc/systemd/system/ollama.service
 sudo systemctl daemon-reload
 
-# Rimuovi il binario
+# Remove the binary
 sudo rm /usr/local/bin/ollama
 
-# Rimuovi modelli e dati (opzionale)
+# Remove models and data (optional)
 sudo rm -rf /usr/share/ollama
 
-# Rimuovi utente e gruppo di sistema (opzionale)
+# Remove system user and group (optional)
 sudo userdel ollama
 sudo groupdel ollama
 ```
 
 ---
 
-## 2. Scarica i modelli
+## 2. Download models
 
-### Modello di embedding (consigliato)
+### Embedding model (recommended)
 
 ```bash
-ollama pull qwen3-embedding:0.6b
+ollama pull bge-m3
 ```
 
-Alternative supportate:
+Supported alternatives:
 
-- `bge-m3` — ottimo multilingue, 1024 dim
-- `nomic-embed-text` — più leggero, parzialmente multilingue
+- `qwen3-embedding:0.6b` — same ecosystem as `qwen3.5:4b`, excellent multilingual
+- `nomic-embed-text` — lighter, partially multilingual
 
-Se cambi embedding model rispetto a quello usato in ingestion, riesegui ingest con `--force` e aggiorna `EMBED_MODEL` in `config.py`.
+If you change the embedding model from the one used in ingestion, re-run ingest with `--force` and update `EMBED_MODEL` in `config.py`.
 
-### Modello LLM (consigliato per 8 GB RAM)
+### LLM model (recommended for 8 GB RAM)
 
 ```bash
 ollama pull qwen3.5:4b
 ```
 
-Se usi un modello diverso, aggiorna `OLLAMA_MODEL` in `config.py`.
+If you use a different model, update `OLLAMA_MODEL` in `config.py`.
 
-### Disinstalla un modello
+### Uninstall a model
 
 ```bash
 ollama rm qwen3.5:4b
-ollama rm qwen3-embedding:0.6b
+ollama rm bge-m3
 ```
 
 ---
 
-## 3. Installa le dipendenze Python
+## 3. Install Python dependencies
 
 ```bash
 source .venv/bin/activate
@@ -84,29 +84,29 @@ pip install -r requirements.txt
 
 ---
 
-## 4. Verifica ambiente
+## 4. Check environment
 
 ```bash
 source .venv/bin/activate
 python ollama/check_env.py
 ```
 
-Output atteso (esempio):
+Expected output (example):
 
 ```text
-✅ ollama trovato nel PATH
-✅ ollama risponde correttamente
-✅ embedding disponibile: qwen3-embedding:0.6b
-✅ LLM disponibile: qwen3.5:4b
-✅ chromadb importabile
-✅ Ambiente pronto — procedi con la vettorizzazione:
-   python ingestion/ingest.py --stem <nome>
+OK ollama found in PATH
+OK ollama responding correctly
+OK embedding available: bge-m3
+OK LLM available: qwen3.5:4b
+OK chromadb importable
+OK Environment ready — proceed with vectorisation:
+   python ingestion/ingest.py --stem <name>
 ```
 
 ---
 
-## Prossimo step
+## Next step
 
 ```bash
-python ingestion/ingest.py --stem <nome>
+python ingestion/ingest.py --stem <name>
 ```
