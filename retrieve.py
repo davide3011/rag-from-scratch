@@ -36,12 +36,12 @@ import chromadb
 
 sys.path.insert(0, str(Path(__file__).parent))
 import config as _cfg
+from ingestion.config import EMBED_MODEL
 
 project_root = Path(__file__).parent
 CHROMA_DIR   = project_root / "chroma_db"
 
 OLLAMA_URL  = _cfg.OLLAMA_URL
-EMBED_MODEL = _cfg.EMBED_MODEL
 TOP_K       = _cfg.TOP_K
 
 

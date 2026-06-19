@@ -38,7 +38,7 @@ CHUNKS_DIR = project_root / "chunks"
 CHROMA_DIR = project_root / "chroma_db"
 
 sys.path.insert(0, str(project_root))
-from config import EMBED_MODEL, EMBED_MAX_CHARS, OLLAMA_URL  # noqa: E402
+from ingestion.config import EMBED_MODEL, EMBED_MAX_CHARS, OLLAMA_URL  # noqa: E402
 
 EMBED_ENDPOINT = f"{OLLAMA_URL}/api/embeddings"
 
