@@ -28,12 +28,14 @@ import chromadb
 
 # ─── Configurazione ───────────────────────────────────────────────────────────
 
-sys.path.insert(0, str(Path(__file__).parent))
+_here        = Path(__file__).parent
+project_root = _here.parent
+sys.path.insert(0, str(_here))
+sys.path.insert(0, str(project_root))
 import config as _cfg
 from ingestion.config import EMBED_MODEL
 
-project_root = Path(__file__).parent
-CHROMA_DIR   = project_root / "chroma_db"
+CHROMA_DIR = project_root / "chroma_db"
 
 OLLAMA_URL    = _cfg.OLLAMA_URL
 LLM_MODEL     = _cfg.OLLAMA_MODEL
