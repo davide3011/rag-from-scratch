@@ -2,3 +2,5 @@ pdfplumber==0.11.9
 PyMuPDF>=1.24.0
 chromadb
 pytest>=8.0
+markdown-it-py>=4.0
+mdit-py-plugins>=0.4
